@@ -1,0 +1,89 @@
+version: '3.8'
+
+services:
+  # TRINO (The Query Engine)
+  trino-coordinator:
+    image: trinodb/trino:latest
+    container_name: trino-coordinator
+    ports:
+      - "8080:8080"
+    env_file:
+      - ../trino/catalog/.env
+    volumes:
+      # Mounting the config files we just created
+      - ../trino/node.properties:/etc/trino/node.properties
+      - ../trino/jvm.config:/etc/trino/jvm.config
+      - ../trino/config.properties:/etc/trino/config.properties
+      # We will add the catalog (Azure/Iceberg) later
+      - ../trino/catalog:/etc/trino/catalog
+      - hive_metadata:/etc/trino/hive-catalog
+    networks:
+      - lakehouse-net
+
+  # AIRFLOW (The Orchestrator)
+
+  postgres:
+    image: postgres:13
+    environment:
+      - POSTGRES_USER=airflow
+      - POSTGRES_PASSWORD=airflow
+      - POSTGRES_DB=airflow
+    networks:
+      - lakehouse-net
+
+  airflow-webserver:
+    image: apache/airflow:2.7.1
+    command: webserver
+    ports:
+      - "8081:8080"
+    environment:
+      - AIRFLOW__CORE__EXECUTOR=LocalExecutor
+      - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=postgresql+psycopg2://airflow:airflow@postgres/airflow
+      - AIRFLOW__CORE__LOAD_EXAMPLES=False
+      - _PIP_ADDITIONAL_REQUIREMENTS=apache-airflow-providers-trino==5.6.0 requests
+      - AIRFLOW__WEBSERVER__SECRET_KEY=this_is_a_very_secret_key_12345
+    volumes:
+      - ../airflow/dags:/opt/airflow/dags
+    depends_on:
+      - postgres
+      - airflow-init
+    networks:
+      - lakehouse-net
+
+  airflow-scheduler:
+    image: apache/airflow:2.7.1
+    command: scheduler
+    environment:
+      - AIRFLOW__CORE__EXECUTOR=LocalExecutor
+      - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=postgresql+psycopg2://airflow:airflow@postgres/airflow
+      - _PIP_ADDITIONAL_REQUIREMENTS=apache-airflow-providers-trino==5.6.0 requests
+      - AIRFLOW__CORE__LOAD_EXAMPLES=False
+      - AIRFLOW__WEBSERVER__SECRET_KEY=this_is_a_very_secret_key_12345
+    volumes:
+      - ../airflow/dags:/opt/airflow/dags
+    depends_on:
+      - postgres
+      - airflow-init
+    networks:
+      - lakehouse-net
+
+  # Initializing the Airflow Database (Runs once then stops)
+  airflow-init:
+    image: apache/airflow:2.7.1
+    command: version
+    environment:
+      - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=postgresql+psycopg2://airflow:airflow@postgres/airflow
+      - _PIP_ADDITIONAL_REQUIREMENTS=apache-airflow-providers-trino requests
+    entrypoint: >
+      /bin/bash -c " airflow db init && airflow users create --username admin --password admin --firstname Peter --lastname Parker --role Admin --email spidey@avengers.com "
+    depends_on:
+      - postgres
+    networks:
+      - lakehouse-net
+
+networks:
+  lakehouse-net:
+
+
+volumes:
+  hive_metadata:
