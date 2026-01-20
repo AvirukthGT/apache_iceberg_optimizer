@@ -1,6 +1,7 @@
 # Azure Data Lakehouse: GitHub Analytics with Trino & Iceberg
 
-![Architecture Diagram](path/to/architecture_diagram.png)
+<img width="572" height="102" alt="Untitled Diagram drawio" src="https://github.com/user-attachments/assets/ec5dde36-72e9-4e1e-9c27-45456cd943b2" />
+
 
 ## Project Overview
 This project implements a modern **Data Lakehouse** architecture on **Azure**. It ingests real-time, semi-structured JSON data from the GitHub Archive, processes it using **Apache Airflow**, and stores it in **Apache Iceberg** format on **Azure Data Lake Gen2 (ADLS)**.
@@ -34,11 +35,14 @@ The system uses **Trino (PrestoSQL)** as the distributed query engine, enabling 
 
 ### 1. Airflow Orchestration
 *Successful execution of the ingestion DAG.*
-![Airflow DAG](path/to/airflow_screenshot.png)
+
+<img width="1242" height="739" alt="image" src="https://github.com/user-attachments/assets/9664e0e9-63ba-4cab-8199-67796e4184f1" />
+
 
 ### 2. Analytics on Nested Data
 *SQL query extracting specific fields from the complex `payload` struct.*
-![Trino Query](path/to/trino_query_screenshot.png)
+
+<img width="1529" height="483" alt="image" src="https://github.com/user-attachments/assets/203784f0-80e6-4091-9aa8-4b82b817ac37" />
 
 ## Setup & Installation
 
